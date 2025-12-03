@@ -1,65 +1,118 @@
-import { useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import { 
   Shield, Trophy, Users, BarChart, Target, Calendar,
-  ArrowRight, User, LogIn, UserPlus
+  ArrowRight, User, LogIn, UserPlus, LayoutDashboard
 } from 'lucide-react'
 
 export default function Home() {
-  const navigate = useNavigate()
-  const { user } = useAuthStore()
+  const { user, logout } = useAuthStore()
 
-  // If user is logged in, redirect to dashboard
-  useEffect(() => {
-    if (user) {
-      navigate('/dashboard')
-    }
-  }, [user, navigate])
-
-  // If user is logged in, don't show the home page content
-  if (user) {
-    return null
-  }
+  // Removed the automatic redirect to dashboard for logged-in users
+  // Users can now access the homepage even when logged in
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
-      {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-gray-900 to-black">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
-          <div className="text-center">
-            <div className="flex justify-center mb-6">
-              <Shield className="h-16 w-16 text-red-600" />
-            </div>
-            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight">
-              <span className="block">Welcome to</span>
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-red-400 mt-3">
-                CTF War
-              </span>
-            </h1>
-            <p className="mt-6 max-w-lg mx-auto text-xl text-gray-400">
-              Test your cybersecurity skills in our Capture The Flag challenges. 
-              Solve puzzles, hack systems, and climb the leaderboard.
-            </p>
-            <div className="mt-10 flex justify-center gap-4">
-              <Link 
-                to="/login" 
-                className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-red-600 hover:bg-red-700 transition-colors"
-              >
-                Sign In
-                <LogIn className="ml-2 h-5 w-5" />
-              </Link>
-              <Link 
-                to="/register" 
-                className="inline-flex items-center px-6 py-3 border border-gray-700 text-base font-medium rounded-md text-white bg-gray-800 hover:bg-gray-700 transition-colors"
-              >
-                Register
-                <UserPlus className="ml-2 h-5 w-5" />
-              </Link>
+      {/* Show different content for logged-in vs guest users */}
+      {user ? (
+        <div className="relative overflow-hidden bg-gradient-to-br from-gray-900 to-black">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
+            <div className="text-center">
+              <div className="flex justify-center mb-6">
+                <Shield className="h-16 w-16 text-red-600" />
+              </div>
+              <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight">
+                <span className="block">Welcome back,</span>
+                <span className="block text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-red-400 mt-3">
+                  {user.username}!
+                </span>
+              </h1>
+              <p className="mt-6 max-w-lg mx-auto text-xl text-gray-400">
+                Continue your journey in our Capture The Flag challenges. 
+                Test your cybersecurity skills and climb the leaderboard.
+              </p>
+              <div className="mt-10 flex flex-wrap justify-center gap-4">
+                <Link 
+                  to="/challenges" 
+                  className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-red-600 hover:bg-red-700 transition-colors"
+                >
+                  View Challenges
+                  <Target className="ml-2 h-5 w-5" />
+                </Link>
+                <Link 
+                  to="/leaderboard" 
+                  className="inline-flex items-center px-6 py-3 border border-gray-700 text-base font-medium rounded-md text-white bg-gray-800 hover:bg-gray-700 transition-colors"
+                >
+                  Leaderboard
+                  <Trophy className="ml-2 h-5 w-5" />
+                </Link>
+                {/* Back to Dashboard Button with Red Color */}
+                <Link 
+                  to="/dashboard" 
+                  className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-red-700 hover:bg-red-800 transition-colors"
+                >
+                  <LayoutDashboard className="mr-2 h-5 w-5" />
+                  Dashboard
+                </Link>
+                {/* Admin Panel Link for Admin Users */}
+                {user.role === 'admin' && (
+                  <Link 
+                    to="/admin" 
+                    className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 transition-colors"
+                  >
+                    <User className="mr-2 h-5 w-5" />
+                    Admin Panel
+                  </Link>
+                )}
+                {/* Logout Button */}
+                <button
+                  onClick={logout}
+                  className="inline-flex items-center px-6 py-3 border border-gray-700 text-base font-medium rounded-md text-white bg-gray-800 hover:bg-gray-700 transition-colors"
+                >
+                  <LogIn className="mr-2 h-5 w-5 transform rotate-180" />
+                  Logout
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="relative overflow-hidden bg-gradient-to-br from-gray-900 to-black">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
+            <div className="text-center">
+              <div className="flex justify-center mb-6">
+                <Shield className="h-16 w-16 text-red-600" />
+              </div>
+              <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight">
+                <span className="block">Welcome to</span>
+                <span className="block text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-red-400 mt-3">
+                  CTF War
+                </span>
+              </h1>
+              <p className="mt-6 max-w-lg mx-auto text-xl text-gray-400">
+                Test your cybersecurity skills in our Capture The Flag challenges. 
+                Solve puzzles, hack systems, and climb the leaderboard.
+              </p>
+              <div className="mt-10 flex justify-center gap-4">
+                <Link 
+                  to="/login" 
+                  className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-red-600 hover:bg-red-700 transition-colors"
+                >
+                  Sign In
+                  <LogIn className="ml-2 h-5 w-5" />
+                </Link>
+                <Link 
+                  to="/register" 
+                  className="inline-flex items-center px-6 py-3 border border-gray-700 text-base font-medium rounded-md text-white bg-gray-800 hover:bg-gray-700 transition-colors"
+                >
+                  Register
+                  <UserPlus className="ml-2 h-5 w-5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Features Section */}
       <div className="py-16 bg-gray-900">
@@ -149,34 +202,36 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Call to Action */}
-      <div className="bg-gray-900 border-t border-gray-800">
-        <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
-          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            <span className="block">Ready to get started?</span>
-            <span className="block text-red-600">Join our community today.</span>
-          </h2>
-          <div className="mt-8 flex lg:mt-0 lg:flex-shrink-0">
-            <div className="inline-flex rounded-md shadow">
-              <Link
-                to="/register"
-                className="inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-white bg-red-600 hover:bg-red-700"
-              >
-                Create Account
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </div>
-            <div className="ml-3 inline-flex rounded-md shadow">
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-red-600 bg-white hover:bg-gray-50"
-              >
-                Sign In
-              </Link>
+      {/* Call to Action - Only shown to guests */}
+      {!user && (
+        <div className="bg-gray-900 border-t border-gray-800">
+          <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
+            <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              <span className="block">Ready to get started?</span>
+              <span className="block text-red-600">Join our community today.</span>
+            </h2>
+            <div className="mt-8 flex lg:mt-0 lg:flex-shrink-0">
+              <div className="inline-flex rounded-md shadow">
+                <Link
+                  to="/register"
+                  className="inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-white bg-red-600 hover:bg-red-700"
+                >
+                  Create Account
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Link>
+              </div>
+              <div className="ml-3 inline-flex rounded-md shadow">
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-red-600 bg-white hover:bg-gray-50"
+                >
+                  Sign In
+                </Link>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

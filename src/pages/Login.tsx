@@ -24,7 +24,7 @@ export default function Login() {
     
     try {
       await login(formData.email, formData.password)
-      navigate('/dashboard')
+      navigate('/')
     } catch (error) {
       // Error is handled in the store
     }

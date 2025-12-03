@@ -34,7 +34,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       data: {
         email: email.toLowerCase(),
         username: username.toLowerCase(),
-        passwordHash,
+        password_hash: passwordHash,
         role: 'user'
       },
       select: {

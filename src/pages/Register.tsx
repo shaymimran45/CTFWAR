@@ -32,7 +32,7 @@ export default function Register() {
 
     try {
       await register(formData.email, formData.username, formData.password)
-      navigate('/dashboard')
+      navigate('/')
     } catch (error) {
       // Error is handled in the store
     }

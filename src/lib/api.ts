@@ -107,6 +107,8 @@ export interface Contest {
   isFeatured: boolean;
   status: string;
   categoryId?: string;
+  showChallengesOnlyWhenLive?: boolean;
+  enableNotifications?: boolean;
   category?: {
     id: string;
     name: string;

@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react'
 import { useAuthStore } from '@/stores/authStore'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { 
   Plus, Trash2, Eye, EyeOff, Edit, Upload, X, ExternalLink, 
   Calendar, Users, Trophy, Tag, Play, Pause, CheckCircle, 
-  Clock, BarChart3, Award
+  Clock, BarChart3, Award, Home, LayoutDashboard, Target, 
+  User, LogIn, UserPlus, Shield, List
 } from 'lucide-react'
 import { toast } from 'sonner'
 import api, { Challenge, Contest, ContestCategory } from '@/lib/api'
 
 export default function EnhancedAdminPanel() {
-    const { user } = useAuthStore()
+    const { user, logout } = useAuthStore()
     const navigate = useNavigate()
     
     // States for challenges
@@ -19,8 +20,8 @@ export default function EnhancedAdminPanel() {
     const [showCreateChallengeForm, setShowCreateChallengeForm] = useState(false)
     const [editingChallenge, setEditingChallenge] = useState<Challenge | null>(null)
     const [selectedFiles, setSelectedFiles] = useState<File[]>([])
-    const [hints, setHints] = useState<Array<{ content: string; penalty: number }>>([])
-    const [newHint, setNewHint] = useState({ content: '', penalty: 0 })
+    const [hints, setHints] = useState<Array<{ content: string; penalty: number; file?: File | null }>>([])
+    const [newHint, setNewHint] = useState<{ content: string; penalty: number; file?: File | null }>({ content: '', penalty: 0, file: undefined })
     
     // States for contests
     const [contests, setContests] = useState<Contest[]>([])
@@ -34,6 +35,10 @@ export default function EnhancedAdminPanel() {
     const [availableChallenges, setAvailableChallenges] = useState<Challenge[]>([])
     const [selectedContest, setSelectedContest] = useState<Contest | null>(null)
     
+    // New states for additional features
+    const [notifications, setNotifications] = useState<Array<{ message: string; type: 'info' | 'warning' | 'error' | 'success'; timestamp: Date }>>([])
+    const [newNotification, setNewNotification] = useState({ message: '', type: 'info' as const })
+    
     const [activeTab, setActiveTab] = useState<'challenges' | 'contests'>('challenges')
     
     const [challengeFormData, setChallengeFormData] = useState({
@@ -46,7 +51,21 @@ export default function EnhancedAdminPanel() {
         isVisible: true
     })
     
-    const [contestFormData, setContestFormData] = useState({
+    const [contestFormData, setContestFormData] = useState<{
+        name: string;
+        description: string;
+        categoryId: string;
+        startTime: string;
+        endTime: string;
+        registrationDeadline: string;
+        maxParticipants: number;
+        minParticipants: number;
+        isPublic: boolean;
+        isFeatured: boolean;
+        status: string;
+        showChallengesOnlyWhenLive: boolean; // New field for challenge visibility
+        enableNotifications: boolean; // New field for notifications
+    }>({
         name: '',
         description: '',
         categoryId: '',
@@ -57,7 +76,9 @@ export default function EnhancedAdminPanel() {
         minParticipants: 1,
         isPublic: true,
         isFeatured: false,
-        status: 'draft'
+        status: 'draft',
+        showChallengesOnlyWhenLive: false, // Default value
+        enableNotifications: true // Default value
     })
 
     useEffect(() => {
@@ -162,7 +183,14 @@ export default function EnhancedAdminPanel() {
                     // Add hints if any
                     if (hints.length > 0 && response.data?.challenge?.id) {
                         for (const hint of hints) {
-                            await api.addHint(response.data.challenge.id, hint.content, hint.penalty)
+                            // If hint has a file, we need to handle it differently
+                            if (hint.file) {
+                                // For now, we'll just add the hint text and note that it has a file
+                                // In a full implementation, you would upload the file separately
+                                await api.addHint(response.data.challenge.id, `${hint.content} (Has attached file)`, hint.penalty)
+                            } else {
+                                await api.addHint(response.data.challenge.id, hint.content, hint.penalty)
+                            }
                         }
                     }
                     toast.success('Challenge created successfully!')
@@ -183,7 +211,7 @@ export default function EnhancedAdminPanel() {
             })
             setSelectedFiles([])
             setHints([])
-            setNewHint({ content: '', penalty: 0 })
+            setNewHint({ content: '', penalty: 0, file: undefined })
             setShowCreateChallengeForm(false)
             setEditingChallenge(null)
             fetchChallenges()
@@ -231,7 +259,9 @@ export default function EnhancedAdminPanel() {
                 minParticipants: 1,
                 isPublic: true,
                 isFeatured: false,
-                status: 'draft'
+                status: 'draft',
+                showChallengesOnlyWhenLive: false, // Default value
+                enableNotifications: true // Default value
             })
             setShowCreateContestForm(false)
             setEditingContest(null)
@@ -306,7 +336,7 @@ export default function EnhancedAdminPanel() {
         setEditingChallenge(challenge)
         setSelectedFiles([])
         setHints([])
-        setNewHint({ content: '', penalty: 0 })
+        setNewHint({ content: '', penalty: 0, file: undefined })
         setChallengeFormData({
             title: challenge.title,
             description: challenge.description,
@@ -332,7 +362,10 @@ export default function EnhancedAdminPanel() {
             minParticipants: contest.minParticipants,
             isPublic: contest.isPublic,
             isFeatured: contest.isFeatured,
-            status: contest.status
+            status: contest.status,
+            showChallengesOnlyWhenLive: contest.showChallengesOnlyWhenLive || false,
+            enableNotifications: contest.enableNotifications || true
+
         })
         setShowCreateContestForm(true)
     }
@@ -342,7 +375,7 @@ export default function EnhancedAdminPanel() {
         setEditingChallenge(null)
         setSelectedFiles([])
         setHints([])
-        setNewHint({ content: '', penalty: 0 })
+        setNewHint({ content: '', penalty: 0, file: undefined })
         setChallengeFormData({
             title: '',
             description: '',
@@ -368,7 +401,9 @@ export default function EnhancedAdminPanel() {
             minParticipants: 1,
             isPublic: true,
             isFeatured: false,
-            status: 'draft'
+            status: 'draft',
+            showChallengesOnlyWhenLive: false, // Default value
+            enableNotifications: true // Default value
         })
     }
     
@@ -428,6 +463,102 @@ export default function EnhancedAdminPanel() {
     return (
         <div className="min-h-screen bg-gray-900 py-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                {/* Quick Navigation Links */}
+                <div className="mb-6 flex flex-wrap gap-2">
+                    <Link 
+                        to="/" 
+                        className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                    >
+                        <Home className="w-4 h-4" />
+                        Home
+                    </Link>
+                    <Link 
+                        to="/dashboard" 
+                        className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                    >
+                        <LayoutDashboard className="w-4 h-4" />
+                        Dashboard
+                    </Link>
+                    <Link 
+                        to="/challenges" 
+                        className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                    >
+                        <Target className="w-4 h-4" />
+                        Challenges
+                    </Link>
+                    <Link 
+                        to="/leaderboard" 
+                        className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                    >
+                        <Trophy className="w-4 h-4" />
+                        Leaderboard
+                    </Link>
+                    <Link 
+                        to="/profile" 
+                        className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                    >
+                        <User className="w-4 h-4" />
+                        Profile
+                    </Link>
+                    <Link 
+                        to="/team" 
+                        className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                    >
+                        <Users className="w-4 h-4" />
+                        Team
+                    </Link>
+                    <Link 
+                        to="/contests" 
+                        className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                    >
+                        <Calendar className="w-4 h-4" />
+                        Contests
+                    </Link>
+                    {/* Logout Button */}
+                    <button
+                      onClick={logout}
+                      className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                    >
+                      <LogIn className="w-4 h-4 transform rotate-180" />
+                      Logout
+                    </button>
+                </div>
+                
+                {/* Admin Quick Actions */}
+                <div className="mb-6 bg-gray-800 rounded-lg p-4">
+                    <h2 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
+                        <Shield className="w-5 h-5 text-red-400" />
+                        Admin Quick Actions
+                    </h2>
+                    <div className="flex flex-wrap gap-2">
+                        <button
+                            onClick={() => setActiveTab('challenges')}
+                            className="flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm"
+                        >
+                            <Target className="w-4 h-4" />
+                            Manage Challenges
+                        </button>
+                        <button
+                            onClick={() => {
+                                setActiveTab('contests')
+                                fetchContests()
+                            }}
+                            className="flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm"
+                        >
+                            <Calendar className="w-4 h-4" />
+                            Manage Contests
+                        </button>
+                        <Link 
+                            to="/admin/legacy" 
+                            className="flex items-center gap-2 px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors text-sm"
+                        >
+                            <List className="w-4 h-4" />
+                            Legacy Admin Panel
+                        </Link>
+                    </div>
+                </div>
+
+                
                 <div className="flex items-center justify-between mb-8">
                     <div>
                         <h1 className="text-3xl font-bold text-white">Enhanced Admin Panel</h1>
@@ -657,6 +788,9 @@ export default function EnhancedAdminPanel() {
                                                             <div className="flex-1">
                                                                 <p className="text-sm text-white">{hint.content}</p>
                                                                 <p className="text-xs text-gray-400 mt-1">Penalty: -{hint.penalty} points</p>
+                                                                {hint.file && (
+                                                                    <p className="text-xs text-blue-400 mt-1">File: {hint.file.name}</p>
+                                                                )}
                                                             </div>
                                                             <button
                                                                 type="button"
@@ -669,34 +803,45 @@ export default function EnhancedAdminPanel() {
                                                     ))}
                                                 </div>
                                             )}
-                                            <div className="flex gap-2">
+                                            <div className="space-y-2">
                                                 <input
                                                     type="text"
                                                     value={newHint.content}
                                                     onChange={(e) => setNewHint({ ...newHint, content: e.target.value })}
                                                     placeholder="Hint text..."
-                                                    className="flex-1 px-3 py-2 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                                                    className="w-full px-3 py-2 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
                                                 />
-                                                <input
-                                                    type="number"
-                                                    value={newHint.penalty}
-                                                    onChange={(e) => setNewHint({ ...newHint, penalty: parseInt(e.target.value) || 0 })}
-                                                    placeholder="Penalty"
-                                                    min="0"
-                                                    className="w-24 px-3 py-2 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (newHint.content) {
-                                                            setHints([...hints, newHint])
-                                                            setNewHint({ content: '', penalty: 0 })
-                                                        }
-                                                    }}
-                                                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                                                >
-                                                    Add Hint
-                                                </button>
+                                                <div className="flex gap-2">
+                                                    <input
+                                                        type="number"
+                                                        value={newHint.penalty}
+                                                        onChange={(e) => setNewHint({ ...newHint, penalty: parseInt(e.target.value) || 0 })}
+                                                        placeholder="Penalty"
+                                                        min="0"
+                                                        className="flex-1 px-3 py-2 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                                                    />
+                                                    <input
+                                                        type="file"
+                                                        onChange={(e) => {
+                                                            if (e.target.files && e.target.files[0]) {
+                                                                setNewHint({ ...newHint, file: e.target.files[0] });
+                                                            }
+                                                        }}
+                                                        className="flex-1 px-3 py-2 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (newHint.content) {
+                                                                setHints([...hints, { ...newHint }]);
+                                                                setNewHint({ content: '', penalty: 0, file: undefined });
+                                                            }
+                                                        }}
+                                                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                                                    >
+                                                        Add Hint
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -1167,6 +1312,107 @@ export default function EnhancedAdminPanel() {
                                                     <label htmlFor="isFeatured" className="text-sm text-gray-300">
                                                         Featured Contest
                                                     </label>
+                                                </div>
+                                                
+                                                {/* New checkbox for showing challenges only when live */}
+                                                <div className="flex items-center gap-2">
+                                                    <input
+                                                        type="checkbox"
+                                                        id="showChallengesOnlyWhenLive"
+                                                        checked={contestFormData.showChallengesOnlyWhenLive}
+                                                        onChange={(e) => setContestFormData({ ...contestFormData, showChallengesOnlyWhenLive: e.target.checked })}
+                                                        className="w-4 h-4 bg-gray-700 border-gray-600 rounded focus:ring-blue-500"
+                                                    />
+                                                    <label htmlFor="showChallengesOnlyWhenLive" className="text-sm text-gray-300">
+                                                        Show Challenges Only When Live
+                                                    </label>
+                                                </div>
+                                                
+                                                {/* New checkbox for enabling notifications */}
+                                                <div className="flex items-center gap-2">
+                                                    <input
+                                                        type="checkbox"
+                                                        id="enableNotifications"
+                                                        checked={contestFormData.enableNotifications}
+                                                        onChange={(e) => setContestFormData({ ...contestFormData, enableNotifications: e.target.checked })}
+                                                        className="w-4 h-4 bg-gray-700 border-gray-600 rounded focus:ring-blue-500"
+                                                    />
+                                                    <label htmlFor="enableNotifications" className="text-sm text-gray-300">
+                                                        Enable Admin Notifications
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Notification Management Section */}
+                                            <div className="bg-gray-700 rounded-lg p-4 mt-4">
+                                                <h3 className="text-md font-medium text-white mb-3">Contest Notifications</h3>
+                                                <div className="space-y-3">
+                                                    <div className="flex gap-2">
+                                                        <input
+                                                            type="text"
+                                                            value={newNotification.message}
+                                                            onChange={(e) => setNewNotification({ ...newNotification, message: e.target.value })}
+                                                            placeholder="Notification message..."
+                                                            className="flex-1 px-3 py-2 bg-gray-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                        />
+                                                        <select
+                                                            value={newNotification.type}
+                                                            onChange={(e) => setNewNotification({ ...newNotification, type: e.target.value as any })}
+                                                            className="px-3 py-2 bg-gray-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                        >
+                                                            <option value="info">Info</option>
+                                                            <option value="warning">Warning</option>
+                                                            <option value="error">Error</option>
+                                                            <option value="success">Success</option>
+                                                        </select>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                if (newNotification.message) {
+                                                                    setNotifications([...notifications, { 
+                                                                        ...newNotification, 
+                                                                        timestamp: new Date() 
+                                                                    }]);
+                                                                    setNewNotification({ message: '', type: 'info' });
+                                                                }
+                                                            }}
+                                                            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                                                        >
+                                                            Send
+                                                        </button>
+                                                    </div>
+                                                    
+                                                    {/* Display existing notifications */}
+                                                    {notifications.length > 0 && (
+                                                        <div className="space-y-2 max-h-40 overflow-y-auto">
+                                                            {notifications.map((notification, index) => (
+                                                                <div 
+                                                                    key={index} 
+                                                                    className={`p-3 rounded-lg ${
+                                                                        notification.type === 'info' ? 'bg-blue-900/50' :
+                                                                        notification.type === 'warning' ? 'bg-yellow-900/50' :
+                                                                        notification.type === 'error' ? 'bg-red-900/50' :
+                                                                        'bg-green-900/50'
+                                                                    }`}
+                                                                >
+                                                                    <div className="flex justify-between items-start">
+                                                                        <div>
+                                                                            <p className="text-white text-sm">{notification.message}</p>
+                                                                            <p className="text-gray-400 text-xs mt-1">
+                                                                                {notification.timestamp.toLocaleString()}
+                                                                            </p>
+                                                                        </div>
+                                                                        <button
+                                                                            onClick={() => setNotifications(notifications.filter((_, i) => i !== index))}
+                                                                            className="text-gray-400 hover:text-white"
+                                                                        >
+                                                                            <X className="w-4 h-4" />
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                             

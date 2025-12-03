@@ -18,26 +18,36 @@ export const getLeaderboard = async (req: Request, res: Response): Promise<void>
             select: {
               solves: true
             }
-          },
-          solves: {
-            select: {
-              pointsAwarded: true,
-              solvedAt: true
-            },
-            orderBy: {
-              solvedAt: 'desc'
-            }
           }
         }
       })
 
-      const teamLeaderboard = teamScores.map(team => ({
+      // Fetch solves separately for each team
+      const teamsWithSolves = await Promise.all(teamScores.map(async (team) => {
+        const solves = await prisma.solve.findMany({
+          where: { teamId: team.id },
+          select: {
+            pointsAwarded: true,
+            solvedAt: true
+          },
+          orderBy: {
+            solvedAt: 'desc'
+          }
+        })
+        
+        return {
+          ...team,
+          solves: solves
+        }
+      }))
+
+      const teamLeaderboard = teamsWithSolves.map(team => ({
         id: team.id,
         name: team.name,
         description: team.description,
-        score: team.solves.reduce((sum: number, solve: any) => sum + solve.pointsAwarded, 0),
+        score: team.solves ? team.solves.reduce((sum: number, solve: any) => sum + solve.pointsAwarded, 0) : 0,
         solves: team._count.solves,
-        lastSolve: team.solves[0]?.solvedAt || null
+        lastSolve: team.solves && team.solves[0] ? team.solves[0].solvedAt : null
       }))
 
       teamLeaderboard.sort((a, b) => {
@@ -61,25 +71,35 @@ export const getLeaderboard = async (req: Request, res: Response): Promise<void>
             select: {
               solves: true
             }
-          },
-          solves: {
-            select: {
-              pointsAwarded: true,
-              solvedAt: true
-            },
-            orderBy: {
-              solvedAt: 'desc'
-            }
           }
         }
       })
 
-      const individualLeaderboard = userScores.map(user => ({
+      // Fetch solves separately for each user
+      const usersWithSolves = await Promise.all(userScores.map(async (user) => {
+        const solves = await prisma.solve.findMany({
+          where: { userId: user.id },
+          select: {
+            pointsAwarded: true,
+            solvedAt: true
+          },
+          orderBy: {
+            solvedAt: 'desc'
+          }
+        })
+        
+        return {
+          ...user,
+          solves: solves
+        }
+      }))
+
+      const individualLeaderboard = usersWithSolves.map(user => ({
         id: user.id,
         username: user.username,
-        score: user.solves.reduce((sum: number, solve: any) => sum + solve.pointsAwarded, 0),
+        score: user.solves ? user.solves.reduce((sum: number, solve: any) => sum + solve.pointsAwarded, 0) : 0,
         solves: user._count.solves,
-        lastSolve: user.solves[0]?.solvedAt || null
+        lastSolve: user.solves && user.solves[0] ? user.solves[0].solvedAt : null
       }))
 
       individualLeaderboard.sort((a, b) => {
